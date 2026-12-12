@@ -25,6 +25,17 @@ test("webhook verification", () => {
   assert.throws(() => verifyWebhook(BODY, undefined, "whsec_test"), /Missing/);
 });
 
+test("webhook verification during a secret rotation", () => {
+  // A list of secrets: any one may have signed.
+  assert.equal(verifyWebhook(BODY, SIG, ["whsec_new", "whsec_test"], { now: 1700000100 }).id, "evt_1");
+  assert.throws(() => verifyWebhook(BODY, SIG, ["whsec_a", "whsec_b"], { now: 1700000100 }), /does not match/);
+  assert.throws(() => verifyWebhook(BODY, SIG, [], { now: 1700000100 }), /No webhook secret/);
+  // Several v1 signatures in one header: any one may match, wherever it is.
+  const two = "t=1700000000,v1=" + "0".repeat(64) + ",v1=efa51d9ca3a76699a91b6338ee3c81b938c6da8aea8f4080480d00aedf20efab";
+  assert.equal(verifyWebhook(BODY, two, "whsec_test", { now: 1700000100 }).id, "evt_1");
+  assert.throws(() => verifyWebhook(BODY, "t=1700000000,v1=" + "0".repeat(64), "whsec_test", { now: 1700000100 }), /does not match/);
+});
+
 test("requests carry the key, idempotency key and parse errors", async () => {
   const calls = [];
   const fakeFetch = async (url, init) => {

@@ -7,13 +7,13 @@ Official Node.js client for [BudgiePay](https://budgiepay.online): request exact
 From the GitHub release (recommended until it is on npm):
 
 ```bash
-npm install https://github.com/wallacemyem/budgiepay-node/releases/download/v0.1.0/budgiepay-0.1.0.tgz
+npm install https://github.com/wallacemyem/budgiepay-node/releases/download/v0.2.0/budgiepay-0.2.0.tgz
 ```
 
 Or straight from the repository (builds on install):
 
 ```bash
-npm install github:wallacemyem/budgiepay-node#v0.1.0
+npm install github:wallacemyem/budgiepay-node#v0.2.0
 ```
 
 ## Get an API key
@@ -90,6 +90,14 @@ Deliveries are at least once, so de-duplicate on `event.id`. Answer with any 2xx
 | `sendTestWebhook()` | `webhooks:write` |
 
 Helpers: `toBaseUnits("25.5", 6)`, `fromBaseUnits("25500000", 6)`, `isFinal(payment)`, `verifyWebhook(body, header, secret)`.
+
+**Rotating the webhook secret:** pass both secrets while the old one may still sign deliveries, `verifyWebhook(body, header, [newSecret, oldSecret])`, then remove the old one.
+
+**Handling webhooks safely:**
+- Treat a webhook as a sign that the payment changed: fetch it with `client.getPayment(id)` (or your own store) and act on its current state. Retries mean an older event can arrive after a newer one.
+- Only move an order forward. A paid order never goes back to unpaid because a late event says so.
+- Record the event `id` with a unique constraint *before* side effects, and treat a conflict as already handled.
+- Answer 200 quickly and do slow work (emails, fulfilment) in a queue, so a slow handler does not time out and get the event delivered again.
 
 Errors throw `BudgiePayError` with `status`, `code` and `message`. API keys cannot request withdrawals.
 

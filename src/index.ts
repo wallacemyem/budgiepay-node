@@ -318,28 +318,40 @@ export class WebhookSignatureError extends Error {
 /**
  * Verify a webhook and return the parsed event. Pass the raw request body
  * exactly as received (not re-serialised JSON) and the Budgie-Signature header.
+ *
+ * `secret` may be a list: while you rotate a signing secret, pass
+ * `[newSecret, oldSecret]` and remove the old one when the rotation is done.
+ * Every `v1` signature in the header is checked, and one match is enough.
  */
 export function verifyWebhook<T = PaymentIntent>(
   rawBody: string | Buffer,
   signatureHeader: string | null | undefined,
-  secret: string,
+  secret: string | readonly string[],
   { toleranceSeconds = 300, now = Math.floor(Date.now() / 1000) }: { toleranceSeconds?: number; now?: number } = {},
 ): WebhookEvent<T> {
   if (!signatureHeader) throw new WebhookSignatureError("Missing Budgie-Signature header");
-  const parts = Object.fromEntries(
-    signatureHeader.split(",").map((p) => {
-      const i = p.indexOf("=");
-      return [p.slice(0, i).trim(), p.slice(i + 1).trim()];
-    }),
-  );
-  const t = Number(parts.t);
-  const v1 = parts.v1;
-  if (!Number.isInteger(t) || !v1) throw new WebhookSignatureError("Malformed Budgie-Signature header");
+  const secrets = (typeof secret === "string" ? [secret] : [...secret]).filter((s) => s !== "");
+  if (secrets.length === 0) throw new WebhookSignatureError("No webhook secret configured");
+  let t = NaN;
+  const signatures: string[] = [];
+  for (const part of signatureHeader.split(",")) {
+    const i = part.indexOf("=");
+    if (i < 0) continue;
+    const key = part.slice(0, i).trim();
+    const value = part.slice(i + 1).trim();
+    if (key === "t") t = Number(value);
+    else if (key === "v1" && value) signatures.push(value.toLowerCase());
+  }
+  if (!Number.isInteger(t) || signatures.length === 0) throw new WebhookSignatureError("Malformed Budgie-Signature header");
   if (Math.abs(now - t) > toleranceSeconds) throw new WebhookSignatureError("Webhook timestamp outside the tolerance");
   const body = typeof rawBody === "string" ? rawBody : rawBody.toString("utf8");
-  const expected = createHmac("sha256", secret).update(`${t}.${body}`).digest("hex");
-  const a = Buffer.from(expected, "hex");
-  const b = Buffer.from(v1, "hex");
-  if (a.length !== b.length || !timingSafeEqual(a, b)) throw new WebhookSignatureError("Webhook signature does not match");
+  const matches = secrets.some((key) => {
+    const expected = Buffer.from(createHmac("sha256", key).update(`${t}.${body}`).digest("hex"), "hex");
+    return signatures.some((v1) => {
+      const given = Buffer.from(v1, "hex");
+      return given.length === expected.length && timingSafeEqual(given, expected);
+    });
+  });
+  if (!matches) throw new WebhookSignatureError("Webhook signature does not match");
   return JSON.parse(body) as WebhookEvent<T>;
 }
