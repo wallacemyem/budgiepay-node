@@ -1,0 +1,48 @@
+{
+  "name": "budgiepay",
+  "version": "0.1.0",
+  "description": "Official Node.js client for BudgiePay: USDT and USDC payment requests, payment links, balances and signed webhooks.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/",
+    "prepare": "npm run build"
+  },
+  "keywords": [
+    "budgiepay",
+    "usdt",
+    "usdc",
+    "stablecoin",
+    "payments",
+    "tron",
+    "bsc",
+    "polygon",
+    "webhooks"
+  ],
+  "homepage": "https://budgiepay.online/developers",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wallacemyem/budgiepay-node.git"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "@types/node": "^22.0.0"
+  }
+}
