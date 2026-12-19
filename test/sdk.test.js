@@ -57,6 +57,13 @@ test("requests carry the key, idempotency key and parse errors", async () => {
   assert.deepEqual(JSON.parse(post.init.body), { reference: "order-1", asset_id: "a1", amount: "25500000" });
   assert.equal(calls[0].init.headers.Authorization, undefined, "asset list is public");
   await assert.rejects(b.getPayment("nope"), (e) => e instanceof BudgiePayError && e.status === 404 && e.code === "not_found");
+  assert.equal(b.isDemo, true);
+  assert.equal(new BudgiePay({ apiKey: "bk_live_x" }).isDemo, false);
+  await assert.rejects(b.simulatePayment("p1", "paid"), (e) => e.status === 404);
+  const sim = calls.at(-1);
+  assert.match(sim.url, /\/api\/v1\/payment-intents\/p1\/simulate$/);
+  assert.equal(sim.init.method, "POST");
+  assert.deepEqual(JSON.parse(sim.init.body), { outcome: "paid" });
   assert.equal(isFinal({ status: "confirming" }), false);
   assert.equal(isFinal({ status: "overpaid" }), true);
 });

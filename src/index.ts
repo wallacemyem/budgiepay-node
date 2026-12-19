@@ -51,6 +51,8 @@ export interface PaymentIntent {
   created_at: string;
   completed_at: string | null;
   checkout_token: string;
+  /** false for a demo payment, made with a demo key (bk_test_): no real money. */
+  livemode: boolean;
   [key: string]: unknown;
 }
 
@@ -80,6 +82,7 @@ export interface PaymentLink {
   intents_created: number;
   intents_paid: number;
   created_at: string;
+  livemode: boolean;
   [key: string]: unknown;
 }
 
@@ -114,6 +117,9 @@ export interface CreatePaymentParams {
   /** 15 to 10080; default 60. */
   expires_in_minutes?: number;
 }
+
+/** How a demo payment ends: paid exactly, paid 10% too much, or run out. */
+export type SimulatedOutcome = "paid" | "overpaid" | "expired";
 
 export interface RequestOptions {
   /** Repeat-safe creation: the same key and body return the original. */
@@ -168,7 +174,7 @@ export class BudgiePay {
   }
 
   private async request<T>(method: string, path: string, body?: unknown, opts: RequestOptions & { auth?: boolean } = {}): Promise<T> {
-    const headers: Record<string, string> = { Accept: "application/json", "User-Agent": "budgiepay-node/0.1.0" };
+    const headers: Record<string, string> = { Accept: "application/json", "User-Agent": "budgiepay-node/0.3.0" };
     if (opts.auth !== false) headers.Authorization = `Bearer ${this.apiKey}`;
     if (body !== undefined) headers["Content-Type"] = "application/json";
     if (opts.idempotencyKey) headers["Idempotency-Key"] = opts.idempotencyKey;
@@ -233,6 +239,20 @@ export class BudgiePay {
 
   cancelPayment(id: string): Promise<PaymentIntent> {
     return this.request("POST", `/api/v1/payment-intents/${encodeURIComponent(id)}/cancel`);
+  }
+
+  /**
+   * Demo keys only: finish an open demo payment as if the customer had paid
+   * (or let it run out). Webhooks are sent exactly as for a real payment.
+   * A live key gets a 409.
+   */
+  simulatePayment(id: string, outcome: SimulatedOutcome): Promise<PaymentIntent> {
+    return this.request("POST", `/api/v1/payment-intents/${encodeURIComponent(id)}/simulate`, { outcome });
+  }
+
+  /** Whether this client uses a demo key (bk_test_): payments move no real money. */
+  get isDemo(): boolean {
+    return this.apiKey.startsWith("bk_test_");
   }
 
   /** The hosted payment page for a payment: send your customer here. */

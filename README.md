@@ -7,18 +7,30 @@ Official Node.js client for [BudgiePay](https://budgiepay.online): request exact
 From the GitHub release (recommended until it is on npm):
 
 ```bash
-npm install https://github.com/wallacemyem/budgiepay-node/releases/download/v0.2.0/budgiepay-0.2.0.tgz
+npm install https://github.com/wallacemyem/budgiepay-node/releases/download/v0.3.0/budgiepay-0.3.0.tgz
 ```
 
 Or straight from the repository (builds on install):
 
 ```bash
-npm install github:wallacemyem/budgiepay-node#v0.2.0
+npm install github:wallacemyem/budgiepay-node#v0.3.0
 ```
 
 ## Get an API key
 
 In the BudgiePay dashboard open **API keys & webhooks** and create a key with the scopes you need (`payments:read` and `payments:write` to take payments). Keep it in an environment variable, never in your code.
+
+## Demo mode
+
+Build and test without real money: create a **Demo** key (it starts with `bk_test_`) in the dashboard. Demo payments get no address and never move funds; you finish them yourself, and your webhooks fire exactly as they would for a real payment:
+
+```js
+const budgie = new BudgiePay({ apiKey: process.env.BUDGIEPAY_API_KEY }); // bk_test_...
+const payment = await budgie.createPaymentForAmount({ amount: "25", symbol: "USDT", network: "tron" });
+await budgie.simulatePayment(payment.id, "paid"); // or "overpaid", "expired"
+```
+
+The hosted payment page of a demo payment has the same buttons. Payments carry `livemode: false`, and each mode only sees its own payments. When you are ready, swap in a **Live** key (`bk_live_`); nothing else changes.
 
 ## Take a payment
 
@@ -83,6 +95,7 @@ Deliveries are at least once, so de-duplicate on `event.id`. Answer with any 2xx
 |---|---|
 | `listAssets()`, `findAsset(symbol, network)` | none (public) |
 | `createPayment(params, { idempotencyKey })`, `createPaymentForAmount(...)`, `cancelPayment(id)` | `payments:write` |
+| `simulatePayment(id, outcome)` (demo keys only) | `payments:write` |
 | `getPayment(id)`, `listPayments({ status, before, limit })` | `payments:read` |
 | `createPaymentLink(params)` / `listPaymentLinks()`, `paymentLinkUrl(link)` | `links:write` / `links:read` |
 | `listBalances()` | `balances:read` |
