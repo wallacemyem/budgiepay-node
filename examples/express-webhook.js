@@ -14,6 +14,6 @@ app.post("/webhooks/budgiepay", express.raw({ type: "application/json" }), (req,
   if (event.type.startsWith("payment.") && isFinal(event.data)) {
     console.log(`Order ${event.data.reference} is paid`);
   }
-  res.sendStatus(200);
+  res.json({ received: true }); // BudgiePay counts a delivery only with a JSON reply
 });
 app.listen(3000);

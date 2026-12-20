@@ -1,6 +1,6 @@
 {
   "name": "budgiepay",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Official Node.js client for BudgiePay: USDT and USDC payment requests, payment links, balances and signed webhooks.",
   "license": "MIT",
   "type": "module",

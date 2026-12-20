@@ -174,7 +174,7 @@ export class BudgiePay {
   }
 
   private async request<T>(method: string, path: string, body?: unknown, opts: RequestOptions & { auth?: boolean } = {}): Promise<T> {
-    const headers: Record<string, string> = { Accept: "application/json", "User-Agent": "budgiepay-node/0.3.0" };
+    const headers: Record<string, string> = { Accept: "application/json", "User-Agent": "budgiepay-node/0.3.1" };
     if (opts.auth !== false) headers.Authorization = `Bearer ${this.apiKey}`;
     if (body !== undefined) headers["Content-Type"] = "application/json";
     if (opts.idempotencyKey) headers["Idempotency-Key"] = opts.idempotencyKey;

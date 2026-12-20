@@ -7,13 +7,13 @@ Official Node.js client for [BudgiePay](https://budgiepay.online): request exact
 From the GitHub release (recommended until it is on npm):
 
 ```bash
-npm install https://github.com/wallacemyem/budgiepay-node/releases/download/v0.3.0/budgiepay-0.3.0.tgz
+npm install https://github.com/wallacemyem/budgiepay-node/releases/download/v0.3.1/budgiepay-0.3.1.tgz
 ```
 
 Or straight from the repository (builds on install):
 
 ```bash
-npm install github:wallacemyem/budgiepay-node#v0.3.0
+npm install github:wallacemyem/budgiepay-node#v0.3.1
 ```
 
 ## Get an API key
@@ -83,7 +83,7 @@ app.post("/webhooks/budgiepay", express.raw({ type: "application/json" }), (req,
   if (event.type.startsWith("payment.") && isFinal(event.data)) {
     markOrderPaid(event.data.reference);
   }
-  res.sendStatus(200);
+  res.json({ received: true }); // BudgiePay counts a delivery only with a JSON reply
 });
 ```
 
